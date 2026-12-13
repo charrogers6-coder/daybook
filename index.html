@@ -438,7 +438,7 @@
 
   function cloneTask(t){
     return {id:t.id, text:t.text, done:t.done, priority:t.priority, category:t.category,
-      tags:t.tags.slice(), created:t.created, recur:t.recur,
+      tags:t.tags.slice(), created:t.created, recur:t.recur, doneAt:t.doneAt,
       items:(t.items||[]).map(function(s){ return {id:s.id, text:s.text, done:s.done}; })};
   }
 
@@ -494,6 +494,19 @@
       if(sun>=today) return sun;
     }
     return null;
+  }
+  // A checked monthly task comes back 2 weeks before its next issue date, unchecked.
+  function reopenRecurring(){
+    var changed=false, today=new Date();
+    state.tasks.forEach(function(t){
+      if(t.recur!=="first-sunday"||!t.done) return;
+      if(!t.doneAt){ t.doneAt=Date.now(); changed=true; return; }
+      var after=new Date(t.doneAt); after.setDate(after.getDate()+1);
+      var next=nextFirstSunday(after); if(!next) return;
+      var open=new Date(next); open.setDate(open.getDate()-14);
+      if(today>=open){ t.done=false; t.doneAt=undefined; changed=true; }
+    });
+    return changed;
   }
   function taskLabel(t,from){
     if(t.recur!=="first-sunday") return t.text;
@@ -573,7 +586,7 @@
     var box=document.createElement("input");
     box.type="checkbox"; box.className="box"; box.checked=t.done;
     box.setAttribute("aria-label",(t.done?"Mark not done: ":"Mark done: ")+label);
-    box.addEventListener("change",function(){ t.done=box.checked; save(); render(); });
+    box.addEventListener("change",function(){ t.done=box.checked; if(t.recur){ t.doneAt=t.done?Date.now():undefined; } save(); render(); });
     var body=document.createElement("div"); body.className="t-body";
     var label=taskLabel(t);
     var txt=document.createElement("div"); txt.className="t-text"; txt.textContent=label;
@@ -841,6 +854,7 @@
     if(applyRecur()) changed=true;
     if(applyMom()) changed=true;
     if(applyTax()) changed=true;
+    if(reopenRecurring()) changed=true;
     if(changed) save();
     render();
   });
