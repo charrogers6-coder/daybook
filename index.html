@@ -379,6 +379,42 @@
     return t;
   });
 
+  // ---- 1615 W 9th St tax sale deadlines, added Dec 2026. Applied additively once (see applyTax). ----
+  var TAX_ID="2026-12-tax-sale";
+  var TX="Tax Sale";
+  var taxTasks=[
+    {id:"t12-01", text:"VA tax credit re-registration (State Form 51186) for our home — due Dec 30", priority:"High", category:TX, tags:["taxsale","va","deadline"], items:[
+      "Darryl, through the County Veteran Service Office",
+      "For our own home, not 1615 W 9th"]},
+    {id:"t12-02", text:"Register certificate assignment to both names — Jan 8, 2027", priority:"High", category:TX, tags:["taxsale","1615"], items:[
+      "Cert 482600162, Parcel 48-11-11-403-109.000-003",
+      "Assign to \u201CDarryl Rogers and Charlotte Rogers, husband and wife\u201D",
+      "Darryl signs before a notary",
+      "Register with Madison County Auditor, get stamped copy",
+      "Send copy to Deca Williams, Meridian Title (file 26-28509)",
+      "Ask Meridian to add both names and fix the \u201CDarrly\u201D typo"]},
+    {id:"t12-03", text:"Send redemption notice (target) — Jan 15, 2027", priority:"High", category:TX, tags:["taxsale","1615","legal"], items:[
+      "Have the attorney send it",
+      "Owner of record: Christopher Addison",
+      "Send to BOTH addresses: Anderson and Alexandria"]},
+    {id:"t12-04", text:"FINAL deadline for redemption notice — Apr 19, 2027", priority:"High", category:TX, tags:["taxsale","1615","deadline"], items:[]},
+    {id:"t12-05", text:"Check for tax due on 1615 W 9th — May 10, 2027", priority:"Medium", category:TX, tags:["taxsale","1615"], items:[
+      "Pay anything owed — needed before the deed"]},
+    {id:"t12-06", text:"Line up attorney for tax deed petition — Aug 16, 2027", priority:"High", category:TX, tags:["taxsale","1615","legal"], items:[
+      "Order updated title search from Meridian (file 26-28509)",
+      "Confirm no taxes are due"]},
+    {id:"t12-07", text:"Redemption period ends — Oct 19, 2027", priority:"Medium", category:TX, tags:["taxsale","1615"], items:[]},
+    {id:"t12-08", text:"Check for tax due on 1615 W 9th — Nov 10, 2027", priority:"Medium", category:TX, tags:["taxsale","1615"], items:[
+      "Pay anything owed — needed before the deed"]},
+    {id:"t12-09", text:"LAST DAY to file tax deed petition — Jan 19, 2028", priority:"High", category:TX, tags:["taxsale","1615","deadline"], items:[
+      "Cause 48C03-2610-TS-346",
+      "Missing this = lose the property AND the purchase money"]}
+  ].map(function(t,i){
+    t.done=false; t.created=t0+300+i;
+    t.items=t.items.map(function(s,j){ return {id:t.id+"-"+(j+1), text:s, done:false}; });
+    return t;
+  });
+
   function cloneTask(t){
     return {id:t.id, text:t.text, done:t.done, priority:t.priority, category:t.category,
       tags:t.tags.slice(), created:t.created, recur:t.recur,
@@ -664,7 +700,7 @@
       if(!d||!Array.isArray(d.categories)||!Array.isArray(d.tasks)){ msg.textContent="That doesn't look like Daybook tasks \u2014 paste the whole thing."; armed=false; ld.textContent="Load"; return; }
       if(!armed){ armed=true; ld.textContent="Tap again to replace this device's tasks"; return; }
       state=d; if(!state.patches) state.patches=[];
-      ensureCategory(HS); applyPatch(); applyMom(); save(); render();
+      ensureCategory(HS); applyPatch(); applyMom(); applyTax(); save(); render();
       moveMsg="Loaded "+state.tasks.length+" tasks."; msg.textContent=moveMsg; if(mgrOpen) renderMgr();
     });
     box.appendChild(cp); box.appendChild(ta); box.appendChild(ld); box.appendChild(msg);
@@ -742,6 +778,15 @@
     return true;
   }
 
+  // Adds the tax sale deadlines once, in their own area; a deleted one stays deleted.
+  function applyTax(){
+    if(!markApplied(TAX_ID)) return false;
+    ensureCategory(TX);
+    var have={}; state.tasks.forEach(function(t){ have[t.id]=1; });
+    taxTasks.forEach(function(t){ if(!have[t.id]) state.tasks.push(cloneTask(t)); });
+    return true;
+  }
+
   function addTask(){
     var text=elText.value.trim(); if(!text) return;
     var cat=elCatSelect.value||(state.categories[0]&&state.categories[0].name)||"Personal";
@@ -774,6 +819,7 @@
     if(applyTrim()) changed=true;
     if(applyRecur()) changed=true;
     if(applyMom()) changed=true;
+    if(applyTax()) changed=true;
     if(changed) save();
     render();
   });
