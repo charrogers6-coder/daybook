@@ -147,6 +147,10 @@
   .mgr-del:disabled{opacity:.4; cursor:not-allowed}
   .mgr-add{display:flex; gap:9px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft)}
   .mgr-add input{flex:1; border:1.5px solid var(--line); border-radius:10px; padding:9px 11px; outline:none}
+  .mgr-move{margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft); display:flex; flex-direction:column; gap:9px}
+  .mgr-move h3{margin:0}
+  .mgr-note{margin:0; font-size:13px; color:var(--muted)}
+  .mgr-move textarea{border:1.5px solid var(--line); border-radius:10px; padding:9px 11px; outline:none; font:inherit; font-size:13px; resize:vertical}
 
   :focus-visible{outline:3px solid var(--go); outline-offset:2px}
   @media (prefers-reduced-motion: reduce){*{transition:none !important}}
@@ -631,6 +635,40 @@
       state.categories.push({name:nn,color:nextColor()}); ai.value=""; save(); render(); }
     ab.addEventListener("click",doAdd); ai.addEventListener("keydown",function(e){ if(e.key==="Enter") doAdd(); });
     add.appendChild(ai); add.appendChild(ab); elMgr.appendChild(add);
+    renderMove();
+  }
+
+  // Copy all tasks to another device: export as text on one, paste it on the other.
+  var moveMsg="";
+  function renderMove(){
+    var box=document.createElement("div"); box.className="mgr-move";
+    var h=document.createElement("h3"); h.textContent="Move to another device"; box.appendChild(h);
+    var p=document.createElement("p"); p.className="mgr-note";
+    p.textContent="On the device that has your tasks, tap Copy my tasks and send it to yourself (text, email or notes). On the other device, paste it below and tap Load.";
+    box.appendChild(p);
+    var cp=document.createElement("button"); cp.className="add-btn"; cp.textContent="Copy my tasks";
+    var ta=document.createElement("textarea"); ta.placeholder="Paste tasks here"; ta.rows=3;
+    var ld=document.createElement("button"); ld.className="mgr-del"; ld.textContent="Load";
+    var msg=document.createElement("p"); msg.className="mgr-note"; msg.textContent=moveMsg; moveMsg="";
+    cp.addEventListener("click",function(){
+      var s=JSON.stringify(state);
+      function show(t){ msg.textContent=t; }
+      function fallback(){ ta.value=s; ta.focus(); ta.select(); show("Your tasks are in the box \u2014 copy them and send them to yourself."); }
+      if(navigator.share){ navigator.share({title:"Daybook tasks",text:s}).then(function(){show("Sent.");}).catch(function(){fallback();}); }
+      else if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(s).then(function(){show("Copied \u2014 paste it on your other device.");},fallback); }
+      else fallback();
+    });
+    var armed=false;
+    ld.addEventListener("click",function(){
+      var d; try{ d=JSON.parse(ta.value.trim()); }catch(e){ d=null; }
+      if(!d||!Array.isArray(d.categories)||!Array.isArray(d.tasks)){ msg.textContent="That doesn't look like Daybook tasks \u2014 paste the whole thing."; armed=false; ld.textContent="Load"; return; }
+      if(!armed){ armed=true; ld.textContent="Tap again to replace this device's tasks"; return; }
+      state=d; if(!state.patches) state.patches=[];
+      ensureCategory(HS); applyPatch(); applyMom(); save(); render();
+      moveMsg="Loaded "+state.tasks.length+" tasks."; msg.textContent=moveMsg; if(mgrOpen) renderMgr();
+    });
+    box.appendChild(cp); box.appendChild(ta); box.appendChild(ld); box.appendChild(msg);
+    elMgr.appendChild(box);
   }
 
   function ensureCategory(name){
