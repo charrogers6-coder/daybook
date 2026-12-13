@@ -316,6 +316,65 @@
     return t;
   });
 
+  // ---- Mom's move to Anderson, added Dec 2026. Applied additively once (see applyMom). ----
+  var MOM_ID="2026-12-mom-move";
+  var momTasks=[
+    {id:"m12-01", text:"Mom move: find exact date property proceeds were split — Dec 15", priority:"High", category:"Personal", tags:["mom","medicaid"], items:[
+      "Closing statement",
+      "Bank deposit records showing the split",
+      "This date starts the 5-year Medicaid look-back"]},
+    {id:"m12-02", text:"Mom move: call LifeStream about Mom — Dec 16", priority:"High", category:"Personal", tags:["mom","medicaid","lifestream"], items:[
+      "What documents they need for PathWays/Medicaid screening",
+      "Any caregiver support or respite before Medicaid",
+      "Can she get on the PathWays waitlist as soon as she moves?"]},
+    {id:"m12-03", text:"Mom move: check her Medicare plan type — Dec 17", priority:"Medium", category:"Personal", tags:["mom","medicare"], items:[
+      "Original Medicare or Medicare Advantage?",
+      "Part D drug plan — will it need to change after the move?"]},
+    {id:"m12-04", text:"Mom move: gather her documents — Dec 19", priority:"Medium", category:"Personal", tags:["mom","docs"], items:[
+      "Photo ID and Social Security card",
+      "Medicare card and plan cards",
+      "Social Security award letter",
+      "Bank statements, last 5 years",
+      "Property sale closing statement",
+      "POA copy",
+      "Medication and doctor list"]},
+    {id:"m12-05", text:"Mom move: talk with sister & brother about the plan — Dec 20", priority:"Medium", category:"Personal", tags:["mom","family"], items:[
+      "Mom's legal home = Indiana",
+      "6-month split vs. one main home",
+      "Who covers costs until Medicaid"]},
+    {id:"m12-06", text:"Mom move: book elder law attorney consult — Dec 22", priority:"High", category:"Personal", tags:["mom","legal"], items:[
+      "Bring the attorney prep doc",
+      "Look-back dates and earliest safe apply date",
+      "Spend-down: funeral trust, personal care agreement",
+      "Can HavenSync bill for care I give Mom?"]},
+    {id:"m12-07", text:"Mom move: find new primary care doctor in Anderson — Dec 23", priority:"Medium", category:"Personal", tags:["mom","health"], items:[
+      "Accepts her Medicare plan",
+      "Request records from her current doctor"]},
+    {id:"m12-08", text:"Mom move: pick move date & plan transport — Dec 28", priority:"Medium", category:"Personal", tags:["mom","move"], items:[]},
+    {id:"m12-09", text:"Mom move: get the house ready — Jan 4", priority:"Medium", category:"Personal", tags:["mom","move"], items:[
+      "Bedroom set up",
+      "Night lights, remove trip hazards, grab bars",
+      "Locked med storage + pill organizer or alarm dispenser"]},
+    {id:"m12-10", text:"Mom move: transfer prescriptions to Anderson pharmacy — Jan 8", priority:"Medium", category:"Personal", tags:["mom","health"], items:[
+      "Ask about blister packs / pre-sorted meds"]},
+    {id:"m12-11", text:"Mom move: MOVE MOM IN — Jan 15 (confirm date)", priority:"High", category:"Personal", tags:["mom","move"], items:[]},
+    {id:"m12-12", text:"Mom move: update her address everywhere — Jan 22", priority:"Medium", category:"Personal", tags:["mom","docs"], items:[
+      "Social Security",
+      "Medicare",
+      "Bank",
+      "USPS mail forwarding",
+      "Indiana state ID at BMV",
+      "Switch Medicare Advantage / Part D plan if needed"]},
+    {id:"m12-13", text:"Mom move: apply for QMB if savings are under $9,950 — late Jan", priority:"Medium", category:"Personal", tags:["mom","medicare"], items:[]},
+    {id:"m12-14", text:"Mom move: apply for Medicaid/PathWays after the 5-year mark — ~June 1, 2027", priority:"High", category:"Personal", tags:["mom","medicaid"], items:[
+      "Adjust date once the proceeds-split date is confirmed",
+      "Apply through LifeStream"]}
+  ].map(function(t,i){
+    t.done=false; t.created=t0+200+i;
+    t.items=t.items.map(function(s,j){ return {id:t.id+"-"+(j+1), text:s, done:false}; });
+    return t;
+  });
+
   function cloneTask(t){
     return {id:t.id, text:t.text, done:t.done, priority:t.priority, category:t.category,
       tags:t.tags.slice(), created:t.created, recur:t.recur,
@@ -636,6 +695,15 @@
     return true;
   }
 
+  // Adds the Dec 2026 mom-move tasks once; a deleted one stays deleted.
+  function applyMom(){
+    if(!markApplied(MOM_ID)) return false;
+    ensureCategory("Personal");
+    var have={}; state.tasks.forEach(function(t){ have[t.id]=1; });
+    momTasks.forEach(function(t){ if(!have[t.id]) state.tasks.push(cloneTask(t)); });
+    return true;
+  }
+
   function addTask(){
     var text=elText.value.trim(); if(!text) return;
     var cat=elCatSelect.value||(state.categories[0]&&state.categories[0].name)||"Personal";
@@ -667,6 +735,7 @@
     if(had?applyMaintenance():markApplied(MAINT_ID)) changed=true;
     if(applyTrim()) changed=true;
     if(applyRecur()) changed=true;
+    if(applyMom()) changed=true;
     if(changed) save();
     render();
   });
